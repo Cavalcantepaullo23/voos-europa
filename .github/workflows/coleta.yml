@@ -40,7 +40,7 @@ jobs:
           git add historico.csv conferido.csv dados.js
           git diff --cached --quiet || { git commit -m "chore: coleta $(date +%F)" && git push; }
 
-      - run: mkdir _site && cp index.html dados.js _site/
+      - run: mkdir _site && cp index.html dados.js hairline.js _site/
 
       - uses: actions/upload-pages-artifact@v5
         with:
