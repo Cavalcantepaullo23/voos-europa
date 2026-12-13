@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="description" content="Escolha no mapa de onde sair e para onde ir, por mês ou semestre.">
+<title>Maré, para onde você vai?</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=Big+Shoulders+Display:wght@700;900&display=swap" rel="stylesheet">
+<style>
+/* Maré: espuma no fundo, verde abissal no apoio, vermelho só no que pede ação */
+:root{color-scheme:light;
+ --espuma:#F2F4F1;--abissal:#0B4A45;--vida:#D92D24;--branco:#fff;--claro:#c4dbd6;--borda:#ffffff55;
+ --sup:light-dark(#fff,#0d2a27);--chao:light-dark(#F2F4F1,#071a18);
+ --tinta:light-dark(#062e2a,#e8f1ee);--tinta2:light-dark(#45645f,#a3bfba);
+ --linha:light-dark(#d3ddd9,#1f4641);--marca:light-dark(#0B4A45,#9fd8cd);
+ --terra:light-dark(#dfe9e6,#14332f);--fora:light-dark(#eef1ee,#0c2220);
+ --q0:light-dark(#0B4A45,#bfe6de);--q1:light-dark(#4f847c,#76b3a9);--q2:light-dark(#a9c9c2,#2f6a62);
+ --qt0:light-dark(#fff,#04201d);--qt1:light-dark(#fff,#04201d);--qt2:light-dark(#062e2a,#e8f1ee);
+ --texto:'B612',system-ui,sans-serif;--titulo:'Big Shoulders Display',Impact,sans-serif}
+*{box-sizing:border-box}
+html,body{overflow-x:clip}
+body{margin:0;background:var(--chao);color:var(--tinta);font:15px/1.45 var(--texto)}
+h1,h2,h3{font-family:var(--titulo);margin:0;line-height:1;overflow-wrap:break-word}
+h2{font-size:34px}
+.faixa{background:var(--abissal);color:var(--espuma);padding:16px}
+.miolo{max-width:1120px;margin:0 auto}
+.topo{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.marca{font:900 26px var(--titulo)}
+.faixa h1{font-size:clamp(40px,6vw,68px);margin-top:24px}
+.faixa p{margin:8px 0 8px;color:var(--claro)}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--sup);border:2px solid var(--linha);border-radius:999px;padding:7px 14px}
+button:hover{border-color:var(--marca)}
+button:active{filter:brightness(.9)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--marca);outline-offset:2px}
+button[aria-pressed=true]{background:var(--abissal);border-color:var(--abissal);color:var(--branco)}
+.faixa button{background:transparent;border-color:var(--borda);color:var(--espuma)}
+main{padding:0 16px 120px}
+section{margin-top:32px}
+.nota{color:var(--tinta2);font-size:13px;margin:6px 0 12px}
+.linha{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.painel{background:var(--sup);border:1px solid var(--linha);border-radius:18px;padding:18px}
+.duas{display:grid;gap:16px;grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+svg{display:block;width:100%;height:auto;max-height:440px}
+svg path{stroke:var(--sup);stroke-width:1;fill:var(--fora);vector-effect:non-scaling-stroke}
+svg path[role=button]{fill:var(--terra);stroke:var(--tinta2);cursor:pointer}
+svg path[role=button]:hover{stroke:var(--marca);stroke-width:2.5}
+svg path[aria-pressed=true]{fill:var(--marca)}
+svg path.q0{fill:var(--q0)}svg path.q1{fill:var(--q1)}svg path.q2{fill:var(--q2)}
+svg path.q0[aria-pressed=true],svg path.q1[aria-pressed=true],svg path.q2[aria-pressed=true]{stroke:var(--vida);stroke-width:3}
+svg text{font:700 11px var(--texto);text-anchor:middle;pointer-events:none;fill:var(--qt2)}
+svg text.q0{fill:var(--qt0)}svg text.q1{fill:var(--qt1)}
+.chips{margin-top:10px}
+.chips button{font-size:13px;padding:5px 11px}
+.passo{display:flex;align-items:center;gap:6px}
+.passo button{width:34px;height:34px;padding:0}
+.passo output{width:20px;text-align:center;font-weight:700}
+select{background:var(--chao);border:2px solid var(--linha);border-radius:10px;padding:7px 10px}
+.barra{position:sticky;bottom:0;z-index:2;margin-top:24px;display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+.ir{background:var(--vida);border:2px solid var(--vida);color:var(--branco);font-weight:700;padding:14px 32px;border-radius:12px;font-size:17px}
+.ir:hover{filter:brightness(1.1);border-color:var(--vida)}
+.cidades{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.cidades a{display:block;background:var(--sup);border:2px solid var(--linha);border-radius:14px;padding:12px 16px;color:inherit;text-decoration:none}
+.cidades a:hover{border-color:var(--marca)}
+.cidades b{display:block;font:900 34px/1.1 var(--titulo)}
+.cidades small{display:block;color:var(--tinta2);font-size:12px}
+progress{width:100%;height:8px;accent-color:var(--abissal);margin-bottom:12px}
+[hidden]{display:none!important}
+@media (max-width:760px){.duas{grid-template-columns:minmax(0,1fr)}.barra{position:static}}
+</style>
+</head>
+<body>
+<div class="faixa"><div class="miolo">
+ <div class="topo"><span class="marca">Maré</span><span class="linha"><a href="/buscar.html" style="color:var(--claro)">Já sei rota e data</a><button id="tema">Tema</button></span></div>
+ <h1>Para onde a maré leva?</h1>
+ <p>Marque no mapa de onde sai e onde quer chegar. Não sabe? Deixe em branco e vale a Europa toda.</p>
+</div></div>
+
+<main><div class="miolo">
+ <section class="duas">
+  <div class="painel">
+   <h2>De onde você sai</h2>
+   <p class="nota">Clique nos estados. Até 4.</p>
+   <svg id="br" viewBox="0 0 400 400" role="group" aria-label="Mapa do Brasil"></svg>
+   <div class="linha chips" id="origens"></div>
+  </div>
+  <div class="painel">
+   <h2>Onde você quer chegar</h2>
+   <p class="nota" id="n-europa">Clique nos países. Nenhum marcado vale a Europa toda.</p>
+   <svg id="eu" viewBox="0 0 640 520" role="group" aria-label="Mapa da Europa"></svg>
+   <div class="linha chips" id="paises"></div>
+  </div>
+ </section>
+
+ <section class="painel">
+  <h2>Quando</h2>
+  <p class="nota">Marque um ou vários meses, ou um semestre inteiro.</p>
+  <div class="linha" id="semestres"></div>
+  <div class="linha chips" id="meses"></div>
+  <h2 style="margin-top:20px">Quanto tempo</h2>
+  <div class="linha chips" id="noites"></div>
+ </section>
+
+ <div class="painel barra">
+  <span class="linha" id="pessoas" style="gap:18px"></span>
+  <label class="linha">Classe <select id="classe"><option value="economica">Econômica</option><option value="premium">Premium</option><option value="executiva">Executiva</option><option value="primeira">Primeira</option></select></label>
+  <button class="ir" id="buscar">Ver preços</button>
+ </div>
+
+ <section id="resultado" hidden>
+  <h2 id="t-res"></h2>
+  <p class="nota" id="n-res" role="status"></p>
+  <progress id="andamento" max="1" value="0" aria-label="Andamento da busca"></progress>
+  <div class="cidades" id="cidades"></div>
+ </section>
+</div></main>
+
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=v=>'R$ '+Math.round(v).toLocaleString('pt-BR');
+const dm=iso=>iso.slice(8,10)+'/'+iso.slice(5,7);
+const ler=(k,p)=>{try{return JSON.parse(localStorage.getItem(k))??p}catch{return p}};
+const guardar=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+
+// estado do IBGE -> [aeroporto com voo para a Europa, cidade]
+const ESTADOS={35:['GRU','São Paulo'],31:['CNF','Belo Horizonte'],33:['GIG','Rio de Janeiro'],53:['BSB','Brasília'],26:['REC','Recife'],23:['FOR','Fortaleza'],29:['SSA','Salvador'],43:['POA','Porto Alegre'],41:['CWB','Curitiba'],42:['FLN','Florianópolis'],15:['BEL','Belém'],13:['MAO','Manaus'],24:['NAT','Natal']};
+// código ISO do mapa -> nome como o Google devolve em pt-BR
+const PAISES={'620':'Portugal','724':'Espanha','250':'França','380':'Itália','826':'Reino Unido','372':'Irlanda','528':'Países Baixos','056':'Bélgica','276':'Alemanha','756':'Suíça','040':'Áustria','203':'Tchéquia','616':'Polônia','348':'Hungria','300':'Grécia','191':'Croácia','208':'Dinamarca','578':'Noruega','752':'Suécia','246':'Finlândia','352':'Islândia','470':'Malta','642':'Romênia','100':'Bulgária','688':'Sérvia','705':'Eslovênia','703':'Eslováquia','233':'Estônia','428':'Letônia','440':'Lituânia','442':'Luxemburgo','008':'Albânia','499':'Montenegro','070':'Bósnia e Herzegovina','807':'Macedônia do Norte','196':'Chipre','792':'Turquia'};
+const NOITES=[[7,'1 semana'],[10,'10 dias'],[14,'15 dias'],[21,'3 semanas']];
+const LIMITES={adultos:[1,9],criancas:[0,8],bebes:[0,4]};
+
+const s=ler('explorar',{});
+const origens=new Set(s.origens??['CNF','GRU']), paises=new Set(s.paises??[]), meses=new Set(s.meses??[]);
+let noites=s.noites??14;
+const grupo={adultos:1,criancas:0,bebes:0,...s.grupo};
+const salvar=()=>guardar('explorar',{origens:[...origens],paises:[...paises],meses:[...meses],noites,grupo});
+
+// ---- datas ----
+const iso=d=>d.toLocaleDateString('sv');
+const HOJE=new Date(), MINIMO=new Date(+HOJE+14*864e5), LIMITE=new Date(+HOJE+355*864e5);
+const MESES=[...Array(13)].map((_,i)=>new Date(HOJE.getFullYear(),HOJE.getMonth()+i,1))
+ .filter(m=>new Date(m.getFullYear(),m.getMonth(),25)>=MINIMO&&+m+4*864e5+23*864e5<=+LIMITE)
+ .map(m=>iso(m).slice(0,7));
+for(const m of meses)if(!MESES.includes(m))meses.delete(m);
+const semestre=m=>`${m.slice(5)<='06'?1:2}º semestre de ${m.slice(0,4)}`;
+const nomeMes=m=>new Date(m+'-15T12:00').toLocaleDateString('pt-BR',{month:'short'}).replace('.','')+'/'+m.slice(2,4);
+// datas de ida consultadas: mais meses, menos datas por mês
+// ponytail: amostra de datas, não o mês inteiro; o calendário do buscar.html cobre o resto
+function datasDeIda(){
+ const ms=meses.size?[...meses].sort():MESES, total=Math.max(1,Math.floor(24/origens.size));
+ const porMes=Math.max(1,Math.min(4,Math.floor(total/ms.length)));
+ const dias={1:[12],2:[6,20],3:[5,14,23],4:[4,11,18,25]}[porMes];
+ let l=ms.flatMap(m=>dias.map(d=>`${m}-${String(d).padStart(2,'0')}`))
+  .filter(d=>d>=iso(MINIMO)&&+new Date(d+'T12:00')+noites*864e5<=+LIMITE);
+ if(l.length>total)l=[...Array(total)].map((_,i)=>l[Math.floor(i*l.length/total)]);
+ return l;
+}
+
+// ---- escolhas ----
+const chip=(k,v,t,on,off)=>`<button type="button" data-${k}="${esc(v)}" aria-pressed="${on}" ${off?'disabled':''}>${esc(t)}</button>`;
+function desenhar(){
+ $('#origens').innerHTML=Object.values(ESTADOS).map(([c,n])=>chip('o',c,n,origens.has(c),!origens.has(c)&&origens.size>=4)).join('');
+ $('#paises').innerHTML=paises.size?[...paises].sort().map(p=>chip('p',p,p+' ×',true)).join('')+'<button type="button" id="toda">Europa toda</button>':'';
+ const sem=[...new Set(MESES.map(semestre))];
+ $('#semestres').innerHTML=chip('s','','Tanto faz',!meses.size)+sem.map(x=>chip('s',x,x,MESES.filter(m=>semestre(m)===x).every(m=>meses.has(m)))).join('');
+ $('#meses').innerHTML=MESES.map(m=>chip('m',m,nomeMes(m),meses.has(m))).join('');
+ $('#noites').innerHTML=NOITES.map(([n,t])=>chip('n',n,t,noites===n)).join('');
+ $('#pessoas').innerHTML=[['adultos','Adultos'],['criancas','Crianças'],['bebes','Bebês']].map(([k,n])=>
+  `<span class="passo"><span>${n}</span><button type="button" data-g="${k}" data-d="-1" aria-label="Menos ${n}" ${grupo[k]<=LIMITES[k][0]?'disabled':''}>−</button><output>${grupo[k]}</output><button type="button" data-g="${k}" data-d="1" aria-label="Mais ${n}" ${grupo[k]>=LIMITES[k][1]?'disabled':''}>+</button></span>`).join('');
+ $('#br').querySelectorAll('[data-o]').forEach(p=>p.setAttribute('aria-pressed',origens.has(p.dataset.o)));
+ $('#eu').querySelectorAll('[data-p]').forEach(p=>p.setAttribute('aria-pressed',paises.has(p.dataset.p)));
+ $('#buscar').disabled=!origens.size;
+ salvar();
+}
+const alternar=(c,v,max=99)=>{c.has(v)?c.delete(v):c.size<max&&c.add(v)};
+function clicar(e){
+ const b=e.target.closest('button,[role=button]'); if(!b||b.disabled)return;
+ const d=b.dataset, foco=Object.entries(d)[0];
+ if(d.o)alternar(origens,d.o,4);
+ else if(d.p){alternar(paises,d.p);if(achados.length)mostrar()}
+ else if(b.id==='toda'){paises.clear();if(achados.length)mostrar()}
+ else if(d.m)alternar(meses,d.m);
+ else if(d.s!==undefined){
+  if(!d.s)meses.clear();
+  else{const l=MESES.filter(m=>semestre(m)===d.s), todos=l.every(m=>meses.has(m));l.forEach(m=>todos?meses.delete(m):meses.add(m))}}
+ else if(d.n)noites=+d.n;
+ else if(d.g){const [a,z]=LIMITES[d.g];grupo[d.g]=Math.min(z,Math.max(a,grupo[d.g]+ +d.d));grupo.bebes=Math.min(grupo.bebes,grupo.adultos)}
+ else return;
+ desenhar();
+ if(!b.isConnected&&foco)$(`[data-${foco[0]}="${CSS.escape(foco[1])}"]${d.d?`[data-d="${d.d}"]`:''}`)?.focus();
+}
+$('main').addEventListener('click',clicar);
+$('main').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('path')){e.preventDefault();clicar(e)}});
+
+// ---- mapas: projeção própria, sem biblioteca de mapa ----
+// anel que cruza o meridiano 180 (Rússia, EUA) vira faixa no mapa: desenrola a longitude
+const desenrolar=a=>a.some(c=>c[0]>90)&&a.some(c=>c[0]<-90)?a.map(([x,y])=>[x<0?x+360:x,y]):a;
+const aneis=g=>(g.type==='Polygon'?g.coordinates:g.coordinates.flat()).map(desenrolar);
+function desenharMapa(svg,feicoes,caixa,quais){
+ const [x0,y0,x1,y1]=caixa, {width:W,height:H}=svg.viewBox.baseVal;
+ const merc=lat=>Math.log(Math.tan(Math.PI/4+lat*Math.PI/360))*180/Math.PI;
+ const k=Math.min(W/(x1-x0),H/(merc(y1)-merc(y0)));
+ const pt=([lon,lat])=>[(W-k*(x1-x0))/2+(lon-x0)*k,(H-k*(merc(y1)-merc(y0)))/2+(merc(y1)-merc(lat))*k];
+ svg.innerHTML=feicoes.map(f=>{
+  const d=aneis(f.geometry).map(a=>'M'+a.map(c=>pt(c).map(n=>n.toFixed(1)).join(' ')).join('L')+'Z').join('');
+  const q=quais(f);
+  if(!q)return `<path d="${d}"/>`;
+  return `<path d="${d}" role="button" tabindex="0" aria-pressed="false" data-${q.chave}="${esc(q.valor)}" aria-label="${esc(q.nome)}"><title>${esc(q.nome)}</title></path>`}).join('')+'<g></g>';
+ svg.centro=nome=>{const f=feicoes.find(f=>quais(f)?.valor===nome);if(!f)return null;
+  // rótulo no maior polígono: ilhas e colônias não puxam o centro
+  const a=aneis(f.geometry).map(a=>a.map(pt)).sort((a,b)=>b.length-a.length)[0];
+  const xs=a.map(p=>p[0]), ys=a.map(p=>p[1]);
+  return [(Math.min(...xs)+Math.max(...xs))/2,(Math.min(...ys)+Math.max(...ys))/2]};
+}
+const semMapa=svg=>()=>{svg.outerHTML='<p class="nota">O mapa não carregou. Use os botões abaixo.</p>'};
+fetch('https://servicodados.ibge.gov.br/api/v3/malhas/paises/BR?formato=application/vnd.geo+json&qualidade=minima&intrarregiao=UF')
+ .then(r=>r.json()).then(g=>{desenharMapa($('#br'),g.features,[-74,-34,-34.5,5.5],f=>{const e=ESTADOS[f.properties.codarea];return e&&{chave:'o',valor:e[0],nome:e[1]}});desenhar()})
+ .catch(semMapa($('#br')));
+fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json')
+ .then(r=>r.json()).then(w=>{const l=topojson.feature(w,w.objects.countries).features.filter(f=>f.id!=='010'); // Antártida não cabe no Mercator
+  desenharMapa($('#eu'),l,[-25,34.5,45,71],f=>{const n=PAISES[f.id];return n&&{chave:'p',valor:n,nome:n}});desenhar();if(achados.length)mostrar()})
+ .catch(semMapa($('#eu')));
+
+// ---- busca ----
+let achados=[], rodada=0, pedidas=[];
+async function api(params){
+ const r=await fetch('/api/explorar?'+new URLSearchParams(params));
+ const j=await r.json().catch(()=>({erro:'O servidor de busca não está ligado.'}));
+ if(!r.ok)throw new Error(j.erro||'Falha na busca');
+ return j.destinos;
+}
+$('#buscar').onclick=async()=>{
+ const vez=++rodada, datas=datasDeIda(), classe=$('#classe').value;
+ const fila=datas.flatMap(ida=>[...origens].map(origem=>({origem,ida,noites,classe,...grupo})));
+ achados=[]; pedidas=datas; let feitas=0, falhas=0, erro='';
+ $('#resultado').hidden=false; $('#andamento').hidden=false; $('#andamento').max=fila.length; $('#andamento').value=0;
+ mostrar(''+fila.length+' consultas'); $('#resultado').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+ const total=fila.length, repetidas=new Set();
+ const trabalhador=async()=>{
+  for(let p;(p=fila.shift())&&vez===rodada;){
+   try{const l=await api(p);if(vez!==rodada)return;achados.push(...l.map(d=>({...d,origem:p.origem,classe,noites:p.noites,grupo:{adultos:p.adultos,criancas:p.criancas,bebes:p.bebes}})))}
+   catch(x){if(!repetidas.has(p)){repetidas.add(p);fila.push(p);continue}falhas++;erro=x.message} // uma segunda chance no fim da fila
+   if(vez!==rodada)return;
+   $('#andamento').value=++feitas; mostrar(feitas<total?`${feitas} de ${total} consultas`:'');
+  }
+ };
+ await Promise.all([trabalhador(),trabalhador(),trabalhador()]); // três por vez: o Google recusa rajadas
+ if(vez!==rodada)return;
+ $('#andamento').hidden=true;
+ if(falhas)$('#n-res').textContent+=` ${falhas} de ${total} consultas falharam: ${erro}`;
+};
+
+const menorPor=(l,chave)=>l.reduce((m,d)=>(!m.has(d[chave])||d.preco<m.get(d[chave]).preco?m.set(d[chave],d):m),new Map());
+function mostrar(andando=''){
+ const porPais=menorPor(achados,'pais'), precos=[...porPais.values()].map(d=>d.preco).sort((a,b)=>a-b);
+ const faixa=p=>p<=precos[Math.floor((precos.length-1)/4)]?0:p<=precos[Math.floor((precos.length-1)*.6)]?1:2;
+ const eu=$('#eu');
+ if(eu){
+  eu.querySelectorAll('[data-p]').forEach(p=>{p.classList.remove('q0','q1','q2');const d=porPais.get(p.dataset.p);if(d)p.classList.add('q'+faixa(d.preco));
+   p.querySelector('title').textContent=p.dataset.p+(d?', desde '+brl(d.preco):'')});
+  const g=eu.querySelector('g');
+  if(g)g.innerHTML=[...porPais].map(([n,d])=>{const c=eu.centro?.(n);return c?`<text class="q${faixa(d.preco)}" x="${c[0]}" y="${c[1]}">${(d.preco/1000).toFixed(1).replace('.',',')}</text>`:''}).join('');
+  $('#n-europa').textContent=precos.length?'Valores em R$ mil, para o grupo. Mais forte é mais barato. Clique para filtrar.':'Clique nos países. Nenhum marcado vale a Europa toda.';
+ }
+ const lista=[...menorPor(achados.filter(d=>!paises.size||paises.has(d.pais)),'cidade').values()].sort((a,b)=>a.preco-b.preco);
+ $('#t-res').textContent=lista.length?`${lista[0].cidade} desde ${brl(lista[0].preco)}`:andando?'Procurando…':'Nada encontrado';
+ $('#n-res').textContent=[andando,
+  lista.length?`${lista.length} cidades, ida e volta para o grupo, ${lista[0].noites} noites, ${pedidas.length} datas de ida consultadas.`:andando?'':'Marque outros meses ou países.',
+  lista.some(d=>d.estimado)?'Estimativa: sem tarifa infantil, criança conta como adulto e bebê fica de fora.':''].filter(Boolean).join(' · ');
+ $('#cidades').innerHTML=lista.slice(0,24).map(d=>{
+  const m=d.ida.slice(0,7), fim=new Date(+m.slice(0,4),+m.slice(5),0), de=[m+'-01',iso(MINIMO)].sort()[1];
+  const q=new URLSearchParams({origem:d.origem,lista:d.aeroporto,de,ate:iso(new Date(Math.min(+fim,+LIMITE-(d.noites+2)*864e5))),min:d.noites-1,max:d.noites+1,classe:d.classe,...d.grupo});
+  return `<a href="/buscar.html#${esc(q)}">${esc(d.cidade)}, ${esc(d.pais)}<b>${brl(d.preco)}</b>saindo de ${esc(d.origem)}, ${dm(d.ida)} a ${dm(d.volta)}
+   <small>${esc(d.cia||'')}${d.paradas!=null?`, ${d.paradas?d.paradas+(d.paradas>1?' escalas':' escala'):'direto'}`:''}. Ver calendário e voos</small></a>`}).join('');
+}
+
+$('#tema').onclick=()=>{const escuro=document.documentElement.style.colorScheme!=='dark';document.documentElement.style.colorScheme=escuro?'dark':'light';guardar('tema',escuro?'dark':'light')};
+document.documentElement.style.colorScheme=ler('tema','light');
+desenhar();
+</script>
+</body>
+</html>

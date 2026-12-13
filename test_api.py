@@ -39,4 +39,12 @@ def instavel():
         raise r
     return r
 assert repetir(instavel) == [1]
+from datetime import date, timedelta
+amanha = (date.today() + timedelta(days=1)).isoformat()
+assert validar({"origem": "GRU", "ida": amanha, "noites": "14"}, explorar=True)["noites"] == 14
+try:
+    validar({"origem": "GRU", "ida": amanha, "noites": "30"}, explorar=True)
+    raise AssertionError("noites acima do teto passou")
+except Invalido:
+    pass
 print("ok")

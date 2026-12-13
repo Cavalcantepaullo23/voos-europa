@@ -1,6 +1,6 @@
 {
   "rewrites": [
-    { "source": "/", "destination": "/buscar.html" },
+    { "source": "/", "destination": "/explorar.html" },
     { "source": "/api/:rota", "destination": "/api/index?rota=:rota" }
   ]
 }

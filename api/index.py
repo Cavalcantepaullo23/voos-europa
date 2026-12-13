@@ -16,8 +16,10 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from fli.core import build_date_search_segments, build_flight_segments, resolve_airport
-from fli.models import DateSearchFilters, FlightSearchFilters, PassengerInfo, SeatType, SortBy
+from fli.models import (DateSearchFilters, ExploreRegion, ExploreSearchFilters, FlightSearchFilters,
+                        PassengerInfo, SeatType, SortBy, TripType)
 from fli.search import SearchDates, SearchFlights
+from fli.search.explore import SearchExplore
 
 RAIZ = Path(__file__).resolve().parent.parent
 BR = {"currency": "BRL", "language": "pt-BR", "country": "BR"}
@@ -31,7 +33,7 @@ class Invalido(ValueError):
     pass
 
 
-def validar(q: dict) -> dict:
+def validar(q: dict, explorar: bool = False) -> dict:
     """Converte e limita os parâmetros que vêm da URL."""
     def inteiro(nome: str, padrao: int, minimo: int, maximo: int) -> int:
         try:
@@ -52,7 +54,7 @@ def validar(q: dict) -> dict:
         return d
 
     origem, destino = q.get("origem", "").upper(), q.get("destino", "").upper()
-    for codigo in (origem, destino):
+    for codigo in (origem,) if explorar else (origem, destino):
         if not re.fullmatch(r"[A-Z]{3}", codigo):
             raise Invalido("Use códigos de aeroporto de 3 letras, como GRU")
         try:
@@ -61,7 +63,7 @@ def validar(q: dict) -> dict:
             raise Invalido(f"Aeroporto desconhecido: {codigo}") from None
     if origem == destino:
         raise Invalido("Origem e destino são iguais")
-    p = {"origem": origem, "destino": destino,
+    p = {"origem": origem, "destino": "" if explorar else destino,
          "adultos": inteiro("adultos", 1, 1, 9), "criancas": inteiro("criancas", 0, 0, 8),
          "bebes": inteiro("bebes", 0, 0, 4), "classe": q.get("classe", "economica")}
     if p["classe"] not in CLASSES:
@@ -70,7 +72,12 @@ def validar(q: dict) -> dict:
         raise Invalido("Máximo de 9 pessoas por busca")
     if p["bebes"] > p["adultos"]:
         raise Invalido("Cada bebê de colo precisa de um adulto")
-    if "ida" in q:
+    if explorar:
+        p["ida"] = dia("ida")
+        p["noites"] = inteiro("noites", 14, 1, 23)  # teto do Explore do Google
+        if p["ida"] + timedelta(days=p["noites"]) > date.today() + timedelta(days=355):
+            raise Invalido("A volta passa dos próximos 11 meses")
+    elif "ida" in q:
         p["ida"], p["volta"] = dia("ida"), dia("volta")
         if p["volta"] <= p["ida"]:
             raise Invalido("A volta precisa ser depois da ida")
@@ -193,8 +200,30 @@ def voos(p: dict) -> dict:
     return {"ofertas": sem_repetidos(sorted(ofertas, key=lambda o: o["preco"]))}
 
 
-ROTAS = {"/api/calendario": calendario, "/api/voos": voos}
-ESTATICOS = {"/": "buscar.html", "/buscar.html": "buscar.html"}
+def explorar(p: dict) -> dict:
+    """Uma origem, a Europa inteira: o menor preço de cada cidade para uma data."""
+    volta = (p["ida"] + timedelta(days=p["noites"])).isoformat()
+
+    def buscar(so_adultos: bool) -> list:
+        f = ExploreSearchFilters(
+            trip_type=TripType.ROUND_TRIP, origin=resolve_airport(p["origem"]),
+            destination=ExploreRegion.EUROPE, departure_date=p["ida"].isoformat(),
+            passenger_info=pessoas(p, so_adultos), seat_type=CLASSES[p["classe"]],
+            trip_length_window=[4, 23, p["noites"], p["noites"]])
+        return repetir(lambda: [d for d in SearchExplore().search(f, **BR).destinations if d.price])
+
+    res, estimado = buscar(False), False
+    if not res and (p["criancas"] or p["bebes"]):
+        res, estimado = buscar(True), True
+    return {"destinos": [{
+        "cidade": d.name, "pais": d.country, "aeroporto": d.destination_airport, "preco": d.price,
+        "cia": d.airline_name, "paradas": d.stops, "duracao": d.duration_minutes,
+        "ida": p["ida"].isoformat(), "volta": volta, "estimado": estimado,
+    } for d in res]}
+
+
+ROTAS = {"/api/calendario": calendario, "/api/voos": voos, "/api/explorar": explorar}
+ESTATICOS = {"/": "explorar.html", "/explorar.html": "explorar.html", "/buscar.html": "buscar.html"}
 
 
 class handler(BaseHTTPRequestHandler):
@@ -221,7 +250,7 @@ class handler(BaseHTTPRequestHandler):
         if not rota:
             return self.json(404, {"erro": "Não encontrado"})
         try:
-            p = validar(q)
+            p = validar(q, explorar=caminho == "/api/explorar")
             chave = (caminho, tuple(sorted(p.items())))
             quando, dados = CACHE.get(chave, (0, None))
             if time.time() - quando > VALIDADE:
