@@ -1,0 +1,10 @@
+.venv
+__pycache__
+.playwright-mcp
+.github
+*.csv
+index.html
+dados.js
+hairline.js
+busca.py
+test_api.py

@@ -4,7 +4,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent / "api"))
-from index import Invalido, sem_repetidos, validar  # noqa: E402
+from index import Invalido, repetir, sem_repetidos, validar  # noqa: E402
 
 ida = (date.today() + timedelta(days=60)).isoformat()
 volta = (date.today() + timedelta(days=75)).isoformat()
@@ -32,4 +32,11 @@ recusa(classe="luxo")
 voo = {"sai": "a", "chega": "b", "de": "GRU", "para": "LIS"}
 dupla = [{"preco": p, "trechos": [{"voos": [voo]}]} for p in (1, 2)]
 assert [o["preco"] for o in sem_repetidos(dupla)] == [1]
+falhas = iter([RuntimeError("x"), [1]])
+def instavel():
+    r = next(falhas)
+    if isinstance(r, Exception):
+        raise r
+    return r
+assert repetir(instavel) == [1]
 print("ok")

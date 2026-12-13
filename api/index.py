@@ -91,12 +91,20 @@ def pessoas(p: dict, so_adultos: bool = False) -> PassengerInfo:
 
 
 def repetir(buscar) -> list:
-    """O Google devolve vazio de forma intermitente."""
+    """O Google devolve vazio ou erro de forma intermitente."""
+    erro = None
     for tentativa in range(3):
-        res = buscar() or []
+        try:
+            res = buscar() or []
+        except Exception as e:
+            erro, res = e, []
+        else:
+            erro = None
         if res:
             return res
         time.sleep(1 + tentativa)
+    if erro:
+        raise erro
     return []
 
 
@@ -190,32 +198,37 @@ ESTATICOS = {"/": "buscar.html", "/buscar.html": "buscar.html"}
 
 
 class handler(BaseHTTPRequestHandler):
-    def responder(self, status: int, corpo: bytes, tipo: str = "application/json") -> None:
+    def responder(self, status: int, corpo: bytes, tipo: str = "application/json", cache: int = 0) -> None:
         self.send_response(status)
+        if cache:  # a CDN da Vercel repete a resposta sem chamar a função
+            self.send_header("Cache-Control", f"public, s-maxage={cache}")
         self.send_header("Content-Type", f"{tipo}; charset=utf-8")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
         self.wfile.write(corpo)
 
-    def json(self, status: int, dados: dict) -> None:
-        self.responder(status, json.dumps(dados, ensure_ascii=False).encode())
+    def json(self, status: int, dados: dict, cache: int = 0) -> None:
+        self.responder(status, json.dumps(dados, ensure_ascii=False).encode(), cache=cache)
 
     def do_GET(self) -> None:
         url = urlparse(self.path)
         if url.path in ESTATICOS:
             return self.responder(200, (RAIZ / ESTATICOS[url.path]).read_bytes(), "text/html")
-        rota = ROTAS.get(url.path)
+        q = {k: v[0] for k, v in parse_qs(url.query).items()}
+        # na Vercel o rewrite troca o caminho por /api/index: a rota vem em ?rota=
+        caminho = f"/api/{q.pop('rota')}" if "rota" in q else url.path
+        rota = ROTAS.get(caminho)
         if not rota:
             return self.json(404, {"erro": "Não encontrado"})
         try:
-            p = validar({k: v[0] for k, v in parse_qs(url.query).items()})
-            chave = (url.path, tuple(sorted(p.items())))
+            p = validar(q)
+            chave = (caminho, tuple(sorted(p.items())))
             quando, dados = CACHE.get(chave, (0, None))
             if time.time() - quando > VALIDADE:
                 dados = rota(p)
                 if any(dados.values()):
                     CACHE[chave] = (time.time(), dados)
-            self.json(200, dados)
+            self.json(200, dados, cache=VALIDADE if any(dados.values()) else 0)
         except Invalido as e:
             self.json(400, {"erro": str(e)})
         except Exception as e:  # detalhe fica no log, não vai para o navegador
