@@ -169,12 +169,22 @@ const filtro={ordem:'preco',paradas:9,cia:'',horas:0};
 let comparados=[];
 
 async function api(rota,params){
- const r=await fetch(`/api/${rota}?`+new URLSearchParams(params));
+ const r=await fetch(`/api/${rota}?`+new URLSearchParams(params),{signal:AbortSignal.timeout(75000)})
+  .catch(e=>{throw new Error(e.name==='TimeoutError'?'O Google Flights demorou demais. Tente de novo.':'Sem conexão com o servidor de busca.')});
  const j=await r.json().catch(()=>({erro:'O servidor de busca não está ligado.'}));
  if(!r.ok)throw new Error(j.erro||'Falha na busca');
  return j;
 }
 const aviso=t=>$('#aviso').textContent=t;
+// a consulta leva de 20 a 40 s: o contador mostra que não travou
+function esperar(el,texto){
+ let s=0; const mostrar=()=>$(el).textContent=`${texto} ${s}s. Costuma levar até 40s.`;
+ mostrar(); const t=setInterval(()=>{s++;mostrar()},1000);
+ return ()=>clearInterval(t);
+}
+let paraAviso=()=>{}, paraVoos=()=>{};
+// link vindo de um cartão traz a data exata: os voos abrem sem esperar o calendário
+let direto=null;
 
 form.onsubmit=async e=>{
  e.preventDefault();
@@ -186,7 +196,10 @@ form.onsubmit=async e=>{
  const vez=++rodada; pedido++; datas={}; destino=''; sel=null; ofertas=[]; comparados=[]; desenharComparar();
  $('#s-grade').hidden=$('#s-voos').hidden=true;
  $('#s-destinos').hidden=lista.length<2;
- aviso(`Consultando o Google Flights (${lista.length} destino${lista.length>1?'s':''})…`);
+ paraAviso(); paraVoos(); $('#s-destinos').after($('#s-grade'));
+ const exata=direto; direto=null;
+ if(exata){destino=lista[0];$('#s-voos').after($('#s-grade'));aviso('');abrir(exata)}
+ paraAviso=esperar('#aviso',exata?'Montando o calendário de preços,':`Consultando o Google Flights (${lista.length} destino${lista.length>1?'s':''}),`);
  desenharDestinos();
  const {lista:_,...base}=busca; let erro='';
  for(const d of lista){ // um por vez: o Google recusa rajadas
@@ -194,12 +207,14 @@ form.onsubmit=async e=>{
   try{r=(await api('calendario',{...base,destino:d})).datas}catch(x){erro=x.message}
   if(vez!==rodada)return;
   datas[d]=r; desenharDestinos();
-  if(!destino&&r.length)escolherDestino(d);
+  if(exata&&d===destino){if(r.length){desenharGrade();marcar()}}
+  else if(!destino&&r.length)escolherDestino(d);
  }
+ paraAviso();
  if(!destino)return aviso(erro||'Nenhum preço para essas datas. Tente outra janela ou outra duração.');
  const melhor=lista.filter(d=>datas[d].length).sort((a,b)=>minimo(a)-minimo(b))[0];
- if(melhor!==destino)escolherDestino(melhor);
- aviso(erro?'Alguns destinos não responderam. '+erro:'');
+ if(!exata&&melhor!==destino)escolherDestino(melhor);
+ aviso(erro?(exata&&lista.length<2?'O calendário não carregou. ':'Alguns destinos não responderam. ')+erro:'');
 };
 const minimo=d=>Math.min(...datas[d].map(x=>x.preco));
 
@@ -226,18 +241,22 @@ function desenharGrade(){
 }
 $('#grade').onclick=e=>{const b=e.target.closest('[data-i]');if(b)abrir(datas[destino].find(x=>x.ida===b.dataset.i&&x.noites===+b.dataset.n))};
 
-async function abrir(x){
- sel=x; const vez=++pedido;
- document.querySelectorAll('#grade [data-i]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.i===x.ida&&+b.dataset.n===x.noites));
+function marcar(){
+ if(!sel)return;
+ document.querySelectorAll('#grade [data-i]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.i===sel.ida&&+b.dataset.n===sel.noites));
  const g=$('#grade'), q=g.querySelector('[aria-pressed=true]');
  if(q)g.scrollLeft+=q.getBoundingClientRect().left-g.getBoundingClientRect().left-g.clientWidth/2;
+}
+async function abrir(x){
+ sel=x; const vez=++pedido; marcar();
  $('#s-voos').hidden=false;
  $('#t-voos').textContent=`${busca.origem} → ${destino}, ${dm(x.ida)} a ${dm(x.volta)}`;
- $('#n-voos').textContent='Buscando cada voo…'; $('#filtros').innerHTML='';
+ paraVoos(); paraVoos=esperar('#n-voos','Buscando cada voo,'); $('#filtros').innerHTML='';
  $('#voos').innerHTML='<div class="espera"></div>'.repeat(3);
  const {lista,de,ate,min,max,...base}=busca, para=destino;
- try{const r=await api('voos',{...base,destino:para,ida:x.ida,volta:x.volta});if(vez!==pedido)return;ofertas=r.ofertas}
- catch(err){if(vez!==pedido)return;ofertas=[];$('#n-voos').textContent=err.message;$('#voos').innerHTML='';return}
+ try{const r=await api('voos',{...base,destino:para,ida:x.ida,volta:x.volta});if(vez!==pedido)return;paraVoos();ofertas=r.ofertas}
+ catch(err){if(vez!==pedido)return;paraVoos();ofertas=[];$('#n-voos').textContent=err.message;
+  $('#voos').innerHTML='<button type="button" id="denovo">Tentar de novo</button>';$('#denovo').onclick=()=>abrir(x);return}
  ofertas.forEach(o=>{Object.assign(o,{destino:para,ida:x.ida,volta:x.volta,pagantes:busca.adultos+busca.criancas});
   o.id=busca.adultos+'-'+busca.criancas+busca.classe+o.trechos.flatMap(t=>t.voos.map(v=>v.cia+v.numero+v.sai)).join();
   o.tempo=o.trechos[0].duracao+o.trechos[1].duracao;o.paradas=Math.max(...o.trechos.map(t=>t.paradas));o.cias=[...new Set(o.trechos.flatMap(t=>t.voos.map(v=>v.cia_nome)))]});
@@ -289,8 +308,8 @@ const salvos=()=>ler('salvos',[]);
 function desenharVoos(){
  let l=ofertas.filter(o=>o.paradas<=filtro.paradas&&(!filtro.cia||o.cias.includes(filtro.cia))&&o.tempo<=filtro.horas*60);
  l=ordenar(l,filtro.ordem);
- const todos=datas[destino].map(x=>x.preco).sort((a,b)=>a-b), mediana=todos[Math.floor(todos.length/2)];
- const economia=sel?mediana-sel.preco:0;
+ const todos=(datas[destino]||[]).map(x=>x.preco).sort((a,b)=>a-b), mediana=todos[Math.floor(todos.length/2)];
+ const economia=sel?.preco&&mediana?mediana-sel.preco:0;
  const guardados=new Set(salvos().map(s=>s.id));
  $('#n-voos').textContent=ofertas.length?`${l.length} de ${ofertas.length} opções`+(economia>0?`. Estas datas saem ${brl(economia)} abaixo do preço típico do período`:'')+(ofertas[0].estimado?'. Estimativa: o Google não devolveu tarifa infantil, então criança foi calculada como adulto e bebê ficou de fora.':''):'Nenhum voo nesta data. Escolha outro quadrado.';
  const resto=todas?0:Math.max(0,l.length-6);
@@ -337,6 +356,7 @@ for(const k of ['origem','de','ate','min','max','classe'])if(h.has(k))form[k].va
 if(h.has('lista'))form.destino.value=h.get('lista');
 for(const k in grupo)if(h.has(k))grupo[k]=Math.min(LIMITES[k][1],Math.max(LIMITES[k][0],+h.get(k)||0));
 document.documentElement.style.colorScheme=ler('tema','light');
+if(h.get('ida')&&h.get('volta'))direto={ida:h.get('ida'),volta:h.get('volta'),noites:Math.round((new Date(h.get('volta'))-new Date(h.get('ida')))/864e5)};
 desenharPessoas(); desenharSalvos(); form.requestSubmit();
 </script>
 </body>

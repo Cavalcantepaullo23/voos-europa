@@ -275,7 +275,7 @@ function mostrar(andando=''){
   lista.some(d=>d.estimado)?'Estimativa: sem tarifa infantil, criança conta como adulto e bebê fica de fora.':''].filter(Boolean).join(' · ');
  $('#cidades').innerHTML=lista.slice(0,24).map(d=>{
   const m=d.ida.slice(0,7), fim=new Date(+m.slice(0,4),+m.slice(5),0), de=[m+'-01',iso(MINIMO)].sort()[1];
-  const q=new URLSearchParams({origem:d.origem,lista:d.aeroporto,de,ate:iso(new Date(Math.min(+fim,+LIMITE-(d.noites+2)*864e5))),min:d.noites-1,max:d.noites+1,classe:d.classe,...d.grupo});
+  const q=new URLSearchParams({origem:d.origem,lista:d.aeroporto,de,ate:iso(new Date(Math.min(+fim,+LIMITE-(d.noites+2)*864e5))),min:d.noites-1,max:d.noites+1,ida:d.ida,volta:d.volta,classe:d.classe,...d.grupo});
   return `<a href="/buscar.html#${esc(q)}">${esc(d.cidade)}, ${esc(d.pais)}<b>${brl(d.preco)}</b>saindo de ${esc(d.origem)}, ${dm(d.ida)} a ${dm(d.volta)}
    <small>${esc(d.cia||'')}${d.paradas!=null?`, ${d.paradas?d.paradas+(d.paradas>1?' escalas':' escala'):'direto'}`:''}. Ver calendário e voos</small></a>`}).join('');
 }
