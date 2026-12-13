@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Europa, setembro 2027</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=B612+Mono:wght@400;700&family=Big+Shoulders+Display:wght@700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--chao:#eef2fb;--sup:#fff;--tinta:#0d1b3d;--tinta2:#4a5578;--linha:#d5ddf0;--faixa:#123a8f;--sol:#ffc629;--bom:#0a6b2e;--alta:#a02c1c;
+  --t0:#123a8f;--t0t:#fff;--t1:#4a69bd;--t1t:#fff;--t2:#adbdec;--t2t:#0d1b3d;--t3:#e1e7f8;--t3t:#0d1b3d}
+@media (prefers-color-scheme:dark){:root{--chao:#070d20;--sup:#101a36;--tinta:#eef2ff;--tinta2:#a9b4d6;--linha:#26345f;--faixa:#0f2c6e;--bom:#5fd38a;--alta:#ff9d8c;
+  --t0:#a9c1ff;--t0t:#071233;--t1:#5f7fd6;--t1t:#071233;--t2:#2f4482;--t2t:#fff;--t3:#172449;--t3t:#dbe3ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--chao);color:var(--tinta);font:15px/1.5 B612,"Segoe UI",system-ui,sans-serif}
+h1,h2,.sigla,.preco{font-family:"Big Shoulders Display","Arial Narrow",sans-serif;font-weight:900;line-height:1;margin:0}
+.mono{font-family:"B612 Mono",ui-monospace,monospace}
+header{background:var(--faixa);color:#fff;padding:36px 16px 110px}
+.miolo{max-width:980px;margin:0 auto}
+h1{font-size:clamp(2.4rem,7vw,4.2rem);text-wrap:balance}
+header p{margin:8px 0 0;color:#cbd8ff}
+#atraso{color:var(--sol);font-weight:700}
+main{max-width:980px;margin:-78px auto 0;padding:0 16px 56px}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--sol);outline-offset:2px}
+
+.bilhete{display:grid;grid-template-columns:1fr 290px;filter:drop-shadow(0 14px 24px #0a174040)}
+.corpo,.canhoto{padding:26px 28px}
+.corpo{background:var(--sup);border-radius:18px 0 0 18px}
+.canhoto{background:var(--sol);color:#0d1b3d;border-radius:0 18px 18px 0;border-left:3px dashed #0d1b3d66;display:flex;flex-direction:column;gap:10px}
+.rota{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:16px}
+.sigla{font-size:clamp(3.4rem,11vw,6.4rem)}
+.rota small{display:block;color:var(--tinta2)}
+.rota div:last-child{text-align:right}
+.voo{height:2px;background:repeating-linear-gradient(90deg,var(--tinta2) 0 7px,transparent 7px 13px);position:relative}
+.voo::after{content:"✈";position:absolute;left:50%;top:-13px;transform:translateX(-50%);background:var(--sup);padding:0 8px;font-size:20px;line-height:26px}
+dl{display:flex;flex-wrap:wrap;gap:14px 34px;margin:22px 0 0}
+dt{color:var(--tinta2);font-size:.78rem}
+dd{margin:0;font-weight:700}
+.preco{font-size:4.6rem;white-space:nowrap}
+.selo{align-self:flex-start;border:2px solid #0d1b3d;border-radius:6px;padding:3px 10px;font-weight:700}
+.selo.comprar{background:#0d1b3d;color:var(--sol)}
+.botao{margin-top:auto;background:#0d1b3d;color:#fff;text-align:center;text-decoration:none;border-radius:10px;padding:12px;font-weight:700}
+.botao:hover{background:#1d3575}
+#rival{margin:12px 4px 0;color:var(--tinta2)}
+
+section{margin-top:40px}
+h2{font-size:2rem;margin-bottom:12px}
+.troca{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.troca button{font:inherit;cursor:pointer;border:2px solid var(--linha);background:var(--sup);color:var(--tinta);border-radius:99px;padding:8px 18px}
+.troca button[aria-pressed=true]{background:var(--faixa);border-color:var(--faixa);color:#fff}
+#destinos{list-style:none;margin:0;padding:0;background:var(--sup);border-radius:16px;overflow:hidden}
+#destinos button{font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid var(--linha);width:100%;cursor:pointer;text-align:left;display:grid;grid-template-columns:76px 1fr auto;gap:12px;align-items:center;padding:12px 16px}
+#destinos li:last-child button{border-bottom:0}
+#destinos button:hover{background:color-mix(in srgb,var(--faixa) 9%,transparent)}
+#destinos button[aria-pressed=true]{background:color-mix(in srgb,var(--sol) 28%,transparent)}
+#destinos .sigla{font-size:2.3rem}
+#destinos small{display:block;color:var(--tinta2)}
+#destinos .valor{text-align:right;font-weight:700}
+.baixou{color:var(--bom)}.subiu{color:var(--alta)}
+
+.semana,.dias{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.semana{color:var(--tinta2);font-size:.75rem;text-align:center;margin-bottom:5px}
+.dias>*{border-radius:10px;min-height:62px;padding:6px;display:flex;flex-direction:column;justify-content:space-between;text-decoration:none}
+.dias b{font-size:.72rem;font-weight:400}
+.dias span{font-weight:700;font-size:.95rem;text-align:right}
+.vazio{background:color-mix(in srgb,var(--linha) 40%,transparent);color:var(--tinta2)}
+.t0{background:var(--t0);color:var(--t0t)}.t1{background:var(--t1);color:var(--t1t)}.t2{background:var(--t2);color:var(--t2t)}.t3{background:var(--t3);color:var(--t3t)}
+.menor{box-shadow:0 0 0 3px var(--sol) inset}
+.dias a:hover{transform:translateY(-2px)}
+.nota{color:var(--tinta2);font-size:.83rem}
+
+.quadro{background:var(--sup);border-radius:16px;padding:18px}
+svg{width:100%;height:auto;display:block}
+svg text{fill:var(--tinta2);font:12px "B612 Mono",monospace}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{text-align:right;padding:7px 4px;border-bottom:1px solid var(--linha)}
+th{color:var(--tinta2);font-weight:400;font-size:.8rem}
+th:first-child,td:first-child{text-align:left}
+.limites{display:flex;flex-wrap:wrap;gap:16px}
+.limites label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--tinta2)}
+.limites input{font:inherit;width:200px;background:var(--sup);color:var(--tinta);border:2px solid var(--linha);border-radius:8px;padding:8px 10px}
+
+@media (max-width:720px){
+  .bilhete{grid-template-columns:1fr}
+  .corpo{border-radius:18px 18px 0 0}
+  .canhoto{border-radius:0 0 18px 18px;border-left:0;border-top:3px dashed #0d1b3d66}
+  .corpo,.canhoto{padding:20px}
+  .dias{gap:3px}.semana{gap:3px}
+  .dias>*{min-height:54px;padding:4px;border-radius:7px}
+  .dias span{font-size:.72rem}
+}
+@media (prefers-reduced-motion:no-preference){
+  .dias a{transition:transform .15s}
+  .bilhete{animation:chega .5s cubic-bezier(.16,1,.3,1) both}
+  @keyframes chega{from{opacity:0;transform:translateY(18px)}}
+}
+</style>
+</head>
+<body>
+<header><div class="miolo">
+  <h1>Europa em setembro de 2027</h1>
+  <p id="sub">15 dias, ida e volta, 1 adulto.</p>
+  <p id="atraso" role="status"></p>
+</div></header>
+<main>
+  <article class="bilhete" id="bilhete" aria-label="Passagem mais barata agora"></article>
+  <p id="rival"></p>
+
+  <section aria-labelledby="h-dest">
+    <h2 id="h-dest">Destinos</h2>
+    <div class="troca" id="origens" role="group" aria-label="Saindo de"></div>
+    <ul id="destinos"></ul>
+    <p class="nota">"Conferido" é a busca voo a voo. "Calendário" é só indicativo e costuma sair mais barato que o real. Mala despachada não está no preço.</p>
+  </section>
+
+  <section aria-labelledby="h-datas">
+    <h2 id="h-datas"></h2>
+    <div class="semana" aria-hidden="true"><i>dom</i><i>seg</i><i>ter</i><i>qua</i><i>qui</i><i>sex</i><i>sáb</i></div>
+    <div class="dias" id="dias"></div>
+    <p class="nota">Dia da ida. Volta 15 dias depois. Valores em R$ mil, preço de calendário. Azul mais forte é mais barato; a borda amarela marca o menor. Toque num dia para abrir no Google Flights.</p>
+  </section>
+
+  <section aria-labelledby="h-tend">
+    <h2 id="h-tend">Semana a semana</h2>
+    <div class="quadro" id="tend"></div>
+  </section>
+
+  <section aria-labelledby="h-lim">
+    <h2 id="h-lim">Meus limites</h2>
+    <div class="limites">
+      <label>Comprar abaixo de (R$)<input id="comprar" type="number" step="100" inputmode="numeric"></label>
+      <label>Olhar de perto abaixo de (R$)<input id="olhar" type="number" step="100" inputmode="numeric"></label>
+    </div>
+    <p class="nota">Ficam salvos só neste aparelho.</p>
+  </section>
+</main>
+<script src="dados.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const CIDADES = {GRU:"São Paulo",CNF:"Belo Horizonte",LIS:"Lisboa",OPO:"Porto",MAD:"Madri",BCN:"Barcelona",CDG:"Paris",FCO:"Roma",MXP:"Milão",AMS:"Amsterdã",FRA:"Frankfurt",LHR:"Londres"};
+const CIAS = {AT:"Royal Air Maroc",AV:"Avianca",BA:"British",TP:"TAP",IB:"Iberia",LA:"LATAM",AF:"Air France",KL:"KLM",LH:"Lufthansa",UX:"Air Europa",AZ:"ITA",LX:"Swiss",TK:"Turkish",ET:"Ethiopian",DT:"TAAG"};
+const cidade = c => CIDADES[c] || c;
+const cias = s => s.split("+").map(c => CIAS[c] || c).join(" + ");
+const brl = v => Number(v).toLocaleString("pt-BR",{style:"currency",currency:"BRL",maximumFractionDigits:0});
+const dia = s => s.split("-").reverse().slice(0,2).join("/");
+const menor = xs => xs.reduce((a,b) => !a || +b.preco < +a.preco ? b : a, null);
+const link = r => "https://www.google.com/travel/flights?curr=BRL&hl=pt-BR&q=" + encodeURIComponent(`Flights from ${r.origem} to ${r.destino} on ${r.ida} returning ${r.volta}`);
+const D = window.DADOS || {hist:[],conf:[]};
+const {hist, conf} = D;
+const origens = [...new Set(hist.map(r => r.origem))];
+let origem, destino;
+
+function resumo(o){
+  const daqui = hist.filter(r => r.origem === o);
+  return [...new Set(daqui.map(r => r.destino))].map(d => {
+    const meus = daqui.filter(r => r.destino === d);
+    const coletas = [...new Set(meus.map(r => r.coletado))].sort();
+    const semanas = coletas.map(c => ({
+      c,
+      cal: menor(meus.filter(r => r.coletado === c)),
+      conf: conf.filter(r => r.origem === o && r.destino === d && r.coletado === c).at(-1)
+    }));
+    const agora = semanas.at(-1), antes = semanas.at(-2);
+    const vale = s => +(s.conf || s.cal).preco;
+    return {o, d, meus, semanas, agora, voo: agora.conf || agora.cal, valor: vale(agora), delta: antes ? vale(agora) - vale(antes) : null};
+  }).sort((a,b) => a.valor - b.valor);
+}
+
+function selo(v){
+  if (v <= +$("comprar").value) return '<span class="selo comprar">✔ Comprar</span>';
+  if (v <= +$("olhar").value) return '<span class="selo">● Olhar de perto</span>';
+  return '<span class="selo">○ Esperar</span>';
+}
+
+function bilhete(){
+  const [top, ...outras] = origens.map(o => resumo(o)[0]).sort((a,b) => a.valor - b.valor);
+  const v = top.voo;
+  $("bilhete").innerHTML = `
+    <div class="corpo">
+      <div class="rota">
+        <div><span class="sigla">${top.o}</span><small>${cidade(top.o)}</small></div>
+        <span class="voo"></span>
+        <div><span class="sigla">${top.d}</span><small>${cidade(top.d)}</small></div>
+      </div>
+      <dl class="mono">
+        <div><dt>Ida</dt><dd>${dia(v.ida)}/2027</dd></div>
+        <div><dt>Volta</dt><dd>${dia(v.volta)}/2027</dd></div>
+        ${v.cias ? `<div><dt>Companhia</dt><dd>${cias(v.cias)}</dd></div><div><dt>Conexão</dt><dd>${v.via}</dd></div>` : ""}
+      </dl>
+    </div>
+    <div class="canhoto">
+      <span>Mais barata agora, ${top.agora.conf ? "preço conferido" : "preço de calendário"}</span>
+      <span class="preco">${brl(top.valor)}</span>
+      ${selo(top.valor)}
+      <a class="botao" href="${link(v)}" target="_blank" rel="noopener">Ver no Google Flights</a>
+    </div>`;
+  $("rival").textContent = outras.map(x => `Saindo de ${cidade(x.o)}, a mais barata é ${cidade(x.d)}: ${brl(x.valor)} (${dia(x.voo.ida)} a ${dia(x.voo.volta)}).`).join(" ");
+}
+
+function lista(linhas){
+  $("origens").innerHTML = origens.map(o => `<button type="button" data-o="${o}" aria-pressed="${o === origem}">Saindo de ${cidade(o)}</button>`).join("");
+  $("destinos").innerHTML = linhas.map(l => {
+    const delta = l.delta == null ? "primeira coleta" : l.delta === 0 ? "igual à anterior" :
+      `<span class="${l.delta < 0 ? "baixou" : "subiu"}">${l.delta < 0 ? "▼ baixou" : "▲ subiu"} ${brl(Math.abs(l.delta))}</span>`;
+    return `<li><button type="button" data-d="${l.d}" aria-pressed="${l.d === destino}">
+      <span class="sigla">${l.d}</span>
+      <span>${cidade(l.d)}<small>${dia(l.voo.ida)} a ${dia(l.voo.volta)}${l.voo.cias ? `, ${cias(l.voo.cias)}` : ""}</small></span>
+      <span class="valor">${brl(l.valor)}<small>${l.agora.conf ? delta : "calendário"}</small></span>
+    </button></li>`;
+  }).join("");
+}
+
+function calendario(l){
+  const pontos = l.meus.filter(r => r.coletado === l.agora.c);
+  const porDia = new Map(pontos.map(r => [r.ida, r]));
+  const [ano, mes] = pontos[0].ida.split("-").map(Number);
+  const precos = pontos.map(r => +r.preco), min = Math.min(...precos), max = Math.max(...precos);
+  const vazios = new Date(Date.UTC(ano, mes-1, 1)).getUTCDay();
+  const total = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
+  $("h-datas").textContent = `Quando ir para ${cidade(l.d)}`;
+  let html = "<i></i>".repeat(vazios);
+  for (let n = 1; n <= total; n++){
+    const r = porDia.get(`${ano}-${String(mes).padStart(2,"0")}-${String(n).padStart(2,"0")}`);
+    if (!r) { html += `<div class="vazio" aria-label="Dia ${n}: sem preço"><b>${n}</b><span>–</span></div>`; continue; }
+    const t = max === min ? 0 : Math.min(3, Math.floor((r.preco - min) / (max - min) * 4));
+    html += `<a class="t${t}${+r.preco === min ? " menor" : ""}" href="${link(r)}" target="_blank" rel="noopener" aria-label="Ida ${dia(r.ida)}: ${brl(r.preco)}" title="Ida ${dia(r.ida)}, volta ${dia(r.volta)}: ${brl(r.preco)}"><b>${n}</b><span>${(r.preco/1000).toFixed(1).replace(".",",")}</span></a>`;
+  }
+  $("dias").innerHTML = html;
+}
+
+function tendencia(l){
+  const s = l.semanas, v = s.map(x => +(x.conf || x.cal).preco);
+  let grafico = '<p class="nota">Por enquanto há uma coleta só. A linha aparece na próxima segunda.</p>';
+  if (s.length > 1){
+    const lo = Math.min(...v) * .95, hi = Math.max(...v) * 1.05;
+    const x = i => 70 + i * 860 / (s.length-1), y = p => 180 - (p - lo) / (hi - lo) * 160;
+    const passo = Math.ceil(s.length / 8);
+    grafico = `<svg viewBox="0 0 960 215" role="img" aria-label="Menor preço por semana para ${cidade(l.d)}">
+      ${[lo, (lo+hi)/2, hi].map(p => `<line x1="70" x2="930" y1="${y(p)}" y2="${y(p)}" stroke="var(--linha)"/><text x="62" y="${y(p)+4}" text-anchor="end">${(p/1000).toFixed(1).replace(".",",")}</text>`).join("")}
+      <polyline fill="none" stroke="var(--t1)" stroke-width="2" points="${v.map((p,i) => `${x(i)},${y(p)}`).join(" ")}"/>
+      ${v.map((p,i) => `<circle cx="${x(i)}" cy="${y(p)}" r="5" fill="var(--t1)" stroke="var(--sup)" stroke-width="2"><title>${dia(s[i].c)}: ${brl(p)}</title></circle>${i % passo ? "" : `<text x="${x(i)}" y="205" text-anchor="middle">${dia(s[i].c)}</text>`}`).join("")}
+    </svg>`;
+  }
+  $("tend").innerHTML = `<strong>${cidade(l.o)} para ${cidade(l.d)}</strong>${grafico}
+    <table><thead><tr><th>Coleta</th><th>Conferido</th><th>Calendário</th></tr></thead><tbody>${[...s].reverse().map(x =>
+      `<tr><td>${dia(x.c)}</td><td>${x.conf ? brl(x.conf.preco) : "–"}</td><td>${brl(x.cal.preco)}</td></tr>`).join("")}</tbody></table>`;
+}
+
+function desenhar(){
+  const linhas = resumo(origem);
+  if (!linhas.some(l => l.d === destino)) destino = linhas[0].d;
+  const atual = linhas.find(l => l.d === destino);
+  bilhete(); lista(linhas); calendario(atual); tendencia(atual);
+}
+
+if (!hist.length) {
+  $("atraso").textContent = "Ainda sem dados. Rode a coleta no GitHub Actions.";
+} else {
+  const ultima = hist.map(r => r.coletado).sort().at(-1);
+  $("sub").textContent += ` Última coleta em ${dia(ultima)}. Atualiza toda segunda.`;
+  if ((Date.now() - Date.parse(ultima)) / 864e5 > 9) $("atraso").textContent = "Coleta atrasada há mais de uma semana. Confira o GitHub Actions.";
+  $("comprar").value = localStorage.getItem("comprar") || 4000;
+  $("olhar").value = localStorage.getItem("olhar") || 4500;
+  const top = origens.map(o => resumo(o)[0]).sort((a,b) => a.valor - b.valor)[0];
+  origem = top.o; destino = top.d;
+  for (const id of ["comprar","olhar"]) $(id).addEventListener("change", e => { localStorage.setItem(id, e.target.value); desenhar(); });
+  $("origens").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { origem = b.dataset.o; destino = null; desenhar(); $("origens").querySelector('[aria-pressed=true]').focus(); } });
+  $("destinos").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { destino = b.dataset.d; desenhar(); $("destinos").querySelector('[aria-pressed=true]').focus(); } });
+  desenhar();
+}
+</script>
+</body>
+</html>

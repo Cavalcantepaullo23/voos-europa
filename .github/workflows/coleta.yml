@@ -1,0 +1,50 @@
+name: coleta
+
+on:
+  schedule:
+    - cron: "0 12 * * 1" # segunda, 09:00 em Brasília
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency: coleta
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # push só republica o site; agendado e manual também coletam
+      - if: github.event_name != 'push'
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - if: github.event_name != 'push'
+        run: |
+          pip install -r requirements.txt
+          python busca.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add historico.csv conferido.csv dados.js
+          git diff --cached --quiet || { git commit -m "chore: coleta $(date +%F)" && git push; }
+
+      - run: mkdir _site && cp index.html dados.js _site/
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+      - id: pages
+        uses: actions/deploy-pages@v5
