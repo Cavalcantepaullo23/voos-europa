@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Europa, setembro 2027</title>
+<link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=B612+Mono:wght@400;700&family=Big+Shoulders+Display:wght@700;900&display=swap">
 <style>
@@ -140,7 +141,7 @@ th:first-child,td:first-child{text-align:left}
 <script>
 const $ = id => document.getElementById(id);
 const CIDADES = {GRU:"São Paulo",CNF:"Belo Horizonte",LIS:"Lisboa",OPO:"Porto",MAD:"Madri",BCN:"Barcelona",CDG:"Paris",FCO:"Roma",MXP:"Milão",AMS:"Amsterdã",FRA:"Frankfurt",LHR:"Londres"};
-const CIAS = {AT:"Royal Air Maroc",AV:"Avianca",BA:"British",TP:"TAP",IB:"Iberia",LA:"LATAM",AF:"Air France",KL:"KLM",LH:"Lufthansa",UX:"Air Europa",AZ:"ITA",LX:"Swiss",TK:"Turkish",ET:"Ethiopian",DT:"TAAG"};
+const CIAS = {AT:"Royal Air Maroc",AV:"Avianca",BA:"British",TP:"TAP",IB:"Iberia",LA:"LATAM",AF:"Air France",KL:"KLM",LH:"Lufthansa",UX:"Air Europa",AZ:"ITA",LX:"Swiss",TK:"Turkish",ET:"Ethiopian",DT:"TAAG",G3:"GOL",AD:"Azul"};
 const cidade = c => CIDADES[c] || c;
 const cias = s => s.split("+").map(c => CIAS[c] || c).join(" + ");
 const brl = v => Number(v).toLocaleString("pt-BR",{style:"currency",currency:"BRL",maximumFractionDigits:0});
