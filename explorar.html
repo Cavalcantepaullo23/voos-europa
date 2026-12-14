@@ -279,7 +279,7 @@ function mostrar(andando=''){
  const lista=[...menorPor(achados.filter(d=>!paises.size||paises.has(d.pais)),'cidade').values()].sort((a,b)=>a.preco-b.preco);
  $('#t-res').textContent=lista.length?`${lista[0].cidade} desde ${brl(lista[0].preco)}`:andando?'Procurando…':'Nada encontrado';
  $('#n-res').textContent=[andando,
-  lista.length?`${lista.length} cidades, ida e volta para o grupo, ${lista[0].noites} noites, ${pedidas.length} datas de ida consultadas.`:andando?'':'Marque outros meses ou países.',
+  lista.length?`${lista.length} cidades, ida e volta para o grupo, ${lista[0].noites} noites, idas consultadas: ${pedidas.map(d=>d.slice(8)+'/'+d.slice(5,7)).join(', ')}. Cada cidade mostra a mais barata delas.`:andando?'':'Marque outros meses ou países.',
   lista.some(d=>d.estimado)?'Estimativa: sem tarifa infantil, criança conta como adulto e bebê fica de fora.':''].filter(Boolean).join(' · ');
  $('#cidades').innerHTML=lista.slice(0,24).map(d=>{
   const m=d.ida.slice(0,7), fim=new Date(+m.slice(0,4),+m.slice(5),0), de=[m+'-01',iso(MINIMO)].sort()[1];
