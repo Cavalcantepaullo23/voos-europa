@@ -239,7 +239,7 @@ async function api(params){
 $('#buscar').onclick=async()=>{
  const vez=++rodada, datas=datasDeIda(), classe=$('#classe').value;
  const fila=datas.flatMap(ida=>[...origens].map(origem=>({origem,ida,noites,classe,...grupo})));
- achados=[]; pedidas=datas; let feitas=0, falhas=0, erro='', bloqueio=false;
+ achados=[]; pedidas=datas; let feitas=0, falhas=0, erro='', bloqueio=false, erros=0;
  const inicio=Date.now(), relogio=setInterval(()=>{if(vez!==rodada)return clearInterval(relogio);$('#tempo').textContent=`${Math.round((Date.now()-inicio)/1000)}s buscando. A busca inteira leva de 1 a 3 minutos.`},1000);
  $('#tempo').textContent='A busca inteira leva de 1 a 3 minutos.';
  $('#resultado').hidden=false; $('#andamento').hidden=false; $('#andamento').max=fila.length; $('#andamento').value=0;
@@ -249,6 +249,7 @@ $('#buscar').onclick=async()=>{
   for(let p;(p=fila.shift())&&vez===rodada;){
    try{const l=await api(p);if(vez!==rodada)return;achados.push(...l.map(d=>({...d,origem:p.origem,classe,noites:p.noites,grupo:{adultos:p.adultos,criancas:p.criancas,bebes:p.bebes}})))}
    catch(x){if(x.status===429){bloqueio=true;erro=x.message;fila.length=0;return}
+    if(!achados.length&&++erros>=4){bloqueio=true;falhas++;erro=x.message;fila.length=0;return} // nada respondeu: não insistir
     if(!repetidas.has(p)){repetidas.add(p);fila.push(p);continue}falhas++;erro=x.message} // uma segunda chance no fim da fila
    if(vez!==rodada)return;
    $('#andamento').value=++feitas; mostrar(feitas<total?`${feitas} de ${total} consultas`:'');
