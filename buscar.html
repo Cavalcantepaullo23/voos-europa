@@ -256,7 +256,7 @@ async function abrir(x){
  const {lista,de,ate,min,max,...base}=busca, para=destino;
  try{const r=await api('voos',{...base,destino:para,ida:x.ida,volta:x.volta});if(vez!==pedido)return;paraVoos();ofertas=r.ofertas}
  catch(err){if(vez!==pedido)return;paraVoos();ofertas=[];$('#n-voos').textContent=err.message;
-  $('#voos').innerHTML='<button type="button" id="denovo">Tentar de novo</button>';$('#denovo').onclick=()=>abrir(x);return}
+  foraDaqui(x,para,err.message);$('#voos').insertAdjacentHTML('beforeend',' <button type="button" id="denovo">Tentar de novo</button>');$('#denovo').onclick=()=>abrir(x);return}
  ofertas.forEach(o=>{Object.assign(o,{destino:para,ida:x.ida,volta:x.volta,pagantes:busca.adultos+busca.criancas});
   o.id=busca.adultos+'-'+busca.criancas+busca.classe+o.trechos.flatMap(t=>t.voos.map(v=>v.cia+v.numero+v.sai)).join();
   o.tempo=o.trechos[0].duracao+o.trechos[1].duracao;o.paradas=Math.max(...o.trechos.map(t=>t.paradas));o.cias=[...new Set(o.trechos.flatMap(t=>t.voos.map(v=>v.cia_nome)))]});
@@ -265,9 +265,9 @@ async function abrir(x){
  if(!ofertas.length)foraDaqui(x,para);
 }
 // em algumas rotas o Google só lista os voos na própria página: leva a pessoa até lá, já preenchido
-function foraDaqui(x,para){
+function foraDaqui(x,para,motivo='O Google não entrega os voos desta data para cá.'){
  const url='https://www.google.com/travel/flights?'+new URLSearchParams({q:`Flights to ${para} from ${busca.origem} on ${x.ida} through ${x.volta}`,curr:'BRL',hl:'pt-BR'});
- $('#n-voos').textContent='O Google não entrega os voos desta data para cá.'+(x.preco?` O preço visto na busca foi ${brl(x.preco)}.`:'')+(busca.criancas||busca.bebes?' Informe crianças e bebês lá.':'');
+ $('#n-voos').textContent=motivo+(x.preco?` O preço visto na busca foi ${brl(x.preco)}.`:'')+(busca.criancas||busca.bebes?' Informe crianças e bebês lá.':'');
  $('#voos').innerHTML=`<a class="ir" href="${link(url)}" target="_blank" rel="noopener">Ver esta data no Google Flights</a>`;
 }
 

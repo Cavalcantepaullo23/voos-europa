@@ -98,7 +98,7 @@ def pessoas(p: dict, so_adultos: bool = False) -> PassengerInfo:
 
 
 def bloqueado(e: Exception) -> bool:
-    return getattr(e, "status_code", None) == 429
+    return getattr(e, "status_code", None) == 429 or "ds:1 payload" in str(e)  # 429 ou recusa sem dados
 
 
 def repetir(buscar, vezes: int = 3) -> list:
