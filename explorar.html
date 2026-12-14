@@ -114,6 +114,7 @@ progress{width:100%;height:8px;accent-color:var(--abissal);margin-bottom:12px}
  <section id="resultado" hidden>
   <h2 id="t-res"></h2>
   <p class="nota" id="n-res" role="status"></p>
+  <p class="nota" id="tempo" aria-hidden="true"></p>
   <progress id="andamento" max="1" value="0" aria-label="Andamento da busca"></progress>
   <div class="cidades" id="cidades"></div>
  </section>
@@ -230,30 +231,36 @@ fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json')
 // ---- busca ----
 let achados=[], rodada=0, pedidas=[];
 async function api(params){
- const r=await fetch('/api/explorar?'+new URLSearchParams(params));
+ const r=await fetch('/api/explorar?'+new URLSearchParams(params),{signal:AbortSignal.timeout(90000)});
  const j=await r.json().catch(()=>({erro:'O servidor de busca não está ligado.'}));
- if(!r.ok)throw new Error(j.erro||'Falha na busca');
+ if(!r.ok)throw Object.assign(new Error(j.erro||'Falha na busca'),{status:r.status});
  return j.destinos;
 }
 $('#buscar').onclick=async()=>{
  const vez=++rodada, datas=datasDeIda(), classe=$('#classe').value;
  const fila=datas.flatMap(ida=>[...origens].map(origem=>({origem,ida,noites,classe,...grupo})));
- achados=[]; pedidas=datas; let feitas=0, falhas=0, erro='';
+ achados=[]; pedidas=datas; let feitas=0, falhas=0, erro='', bloqueio=false;
+ const inicio=Date.now(), relogio=setInterval(()=>{if(vez!==rodada)return clearInterval(relogio);$('#tempo').textContent=`${Math.round((Date.now()-inicio)/1000)}s buscando. A busca inteira leva de 1 a 3 minutos.`},1000);
+ $('#tempo').textContent='A busca inteira leva de 1 a 3 minutos.';
  $('#resultado').hidden=false; $('#andamento').hidden=false; $('#andamento').max=fila.length; $('#andamento').value=0;
  mostrar(''+fila.length+' consultas'); $('#resultado').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
  const total=fila.length, repetidas=new Set();
  const trabalhador=async()=>{
   for(let p;(p=fila.shift())&&vez===rodada;){
    try{const l=await api(p);if(vez!==rodada)return;achados.push(...l.map(d=>({...d,origem:p.origem,classe,noites:p.noites,grupo:{adultos:p.adultos,criancas:p.criancas,bebes:p.bebes}})))}
-   catch(x){if(!repetidas.has(p)){repetidas.add(p);fila.push(p);continue}falhas++;erro=x.message} // uma segunda chance no fim da fila
+   catch(x){if(x.status===429){bloqueio=true;erro=x.message;fila.length=0;return}
+    if(!repetidas.has(p)){repetidas.add(p);fila.push(p);continue}falhas++;erro=x.message} // uma segunda chance no fim da fila
    if(vez!==rodada)return;
    $('#andamento').value=++feitas; mostrar(feitas<total?`${feitas} de ${total} consultas`:'');
   }
  };
- await Promise.all([trabalhador(),trabalhador(),trabalhador()]); // três por vez: o Google recusa rajadas
+ await Promise.all([trabalhador(),trabalhador()]); // duas por vez: o Google bloqueia rajadas
  if(vez!==rodada)return;
- $('#andamento').hidden=true;
- if(falhas)$('#n-res').textContent+=` ${falhas} de ${total} consultas falharam: ${erro}`;
+ clearInterval(relogio); $('#tempo').textContent=''; $('#andamento').hidden=true; mostrar();
+ if(!erro)return;
+ if(achados.length){$('#n-res').textContent+=bloqueio?` A busca parou antes do fim. ${erro}`:` ${falhas} de ${total} consultas falharam: ${erro}`;return}
+ $('#t-res').textContent='A busca não saiu'; $('#n-res').textContent=erro;
+ $('#cidades').innerHTML=[...origens].map(o=>`<a href="https://www.google.com/travel/flights?q=${encodeURIComponent('Flights to Europe from '+o)}&curr=BRL&hl=pt-BR" target="_blank" rel="noopener">Saindo de ${o}<b>Google Flights</b><small>Abrir a busca direto no Google</small></a>`).join('');
 };
 
 const menorPor=(l,chave)=>l.reduce((m,d)=>(!m.has(d[chave])||d.preco<m.get(d[chave]).preco?m.set(d[chave],d):m),new Map());

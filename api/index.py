@@ -97,6 +97,10 @@ def pessoas(p: dict, so_adultos: bool = False) -> PassengerInfo:
     return PassengerInfo(adults=p["adultos"], children=p["criancas"], infants_on_lap=p["bebes"])
 
 
+def bloqueado(e: Exception) -> bool:
+    return getattr(e, "status_code", None) == 429
+
+
 def repetir(buscar, vezes: int = 3) -> list:
     """O Google devolve vazio ou erro de forma intermitente."""
     erro = None
@@ -104,6 +108,8 @@ def repetir(buscar, vezes: int = 3) -> list:
         try:
             res = buscar() or []
         except Exception as e:
+            if bloqueado(e):  # repetir só prolonga o bloqueio
+                raise
             erro, res = e, []
         else:
             erro = None
@@ -262,6 +268,8 @@ class handler(BaseHTTPRequestHandler):
             self.json(400, {"erro": str(e)})
         except Exception as e:  # detalhe fica no log, não vai para o navegador
             print(f"{url.path}: {type(e).__name__}: {e}", file=sys.stderr)
+            if bloqueado(e):
+                return self.json(429, {"erro": "O Google Flights bloqueou o servidor por excesso de buscas. Espere alguns minutos."})
             self.json(502, {"erro": "O Google Flights não respondeu. Tente de novo em instantes."})
 
 

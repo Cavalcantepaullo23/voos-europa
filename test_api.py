@@ -47,4 +47,15 @@ try:
     raise AssertionError("noites acima do teto passou")
 except Invalido:
     pass
+class Limite(Exception):
+    status_code = 429
+chamadas = []
+def bloqueada():
+    chamadas.append(1)
+    raise Limite()
+try:
+    repetir(bloqueada)
+    raise AssertionError("429 passou")
+except Limite:
+    assert len(chamadas) == 1, "429 não pode repetir"
 print("ok")
