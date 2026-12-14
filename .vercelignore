@@ -8,3 +8,5 @@ dados.js
 hairline.js
 busca.py
 test_api.py
+.env
+.cache_serp.json

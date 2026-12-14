@@ -6,14 +6,18 @@ ponytail: cache em memória por processo; sem limite de uso, adicionar antes de 
 """
 
 import json
+import os
 import re
 import sys
+import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.error import HTTPError
+from urllib.parse import parse_qs, urlencode, urlparse
+from urllib.request import urlopen
 
 from fli.core import build_date_search_segments, build_flight_segments, resolve_airport
 from fli.models import (DateSearchFilters, ExploreRegion, ExploreSearchFilters, FlightSearchFilters,
@@ -49,7 +53,7 @@ def validar(q: dict, explorar: bool = False) -> dict:
             d = date.fromisoformat(q.get(nome, ""))
         except ValueError:
             raise Invalido(f"{nome} precisa ser uma data") from None
-        if not date.today() <= d <= date.today() + timedelta(days=355):
+        if not date.today() <= d <= date.today() + timedelta(days=330):
             raise Invalido(f"{nome} precisa estar entre hoje e os próximos 11 meses")
         return d
 
@@ -75,7 +79,7 @@ def validar(q: dict, explorar: bool = False) -> dict:
     if explorar:
         p["ida"] = dia("ida")
         p["noites"] = inteiro("noites", 14, 1, 23)  # teto do Explore do Google
-        if p["ida"] + timedelta(days=p["noites"]) > date.today() + timedelta(days=355):
+        if p["ida"] + timedelta(days=p["noites"]) > date.today() + timedelta(days=330):
             raise Invalido("A volta passa dos próximos 11 meses")
     elif "ida" in q:
         p["ida"], p["volta"] = dia("ida"), dia("volta")
@@ -229,6 +233,115 @@ def explorar(p: dict) -> dict:
 
 
 ROTAS = {"/api/calendario": calendario, "/api/voos": voos, "/api/explorar": explorar}
+
+
+# ---- SerpApi: usada quando há chave (.env local). Cada consulta nova gasta 1 da cota do mês ----
+
+def ler_chave() -> str:
+    arquivo = RAIZ / ".env"
+    linhas = arquivo.read_text().splitlines() if arquivo.exists() else []
+    return os.environ.get("SERPAPI_KEY") or next(
+        (l.split("=", 1)[1].strip() for l in linhas if l.startswith("SERPAPI_KEY=")), "")
+
+
+CHAVE = ler_chave()
+# na Vercel a pasta do projeto é só leitura
+GUARDADO = (Path(tempfile.gettempdir()) if os.environ.get("VERCEL") else RAIZ) / ".cache_serp.json"
+GUARDAR_POR = 12 * 3600
+CLASSE_SERP = {"economica": 1, "premium": 2, "executiva": 3, "primeira": 4}
+
+
+class SemCota(Exception):
+    pass
+
+
+def serp(engine: str, p: dict, ida: date, volta: date, **extra) -> dict:
+    params = {"engine": engine, "departure_id": p["origem"], "outbound_date": ida.isoformat(),
+              "return_date": volta.isoformat(), "adults": p["adultos"], "children": p["criancas"],
+              "infants_on_lap": p["bebes"], "travel_class": CLASSE_SERP[p["classe"]],
+              "currency": "BRL", "hl": "pt-br", "gl": "br", **extra}
+    chave = urlencode(params)
+    guardado = json.loads(GUARDADO.read_text(encoding="utf-8")) if GUARDADO.exists() else {}
+    if time.time() - guardado.get(chave, {}).get("quando", 0) < GUARDAR_POR:
+        return guardado[chave]["dados"]
+    try:
+        with urlopen(f"https://serpapi.com/search.json?{chave}&api_key={CHAVE}", timeout=80) as r:
+            dados = json.load(r)
+    except HTTPError as e:
+        if e.code == 429:
+            raise SemCota from None
+        raise RuntimeError(f"SerpApi HTTP {e.code}") from None  # sem a URL: ela leva a chave
+    dados.pop("search_parameters", None)
+    # ponytail: arquivo único sem trava; duas gravações juntas custam no máximo uma consulta repetida
+    guardado = json.loads(GUARDADO.read_text(encoding="utf-8")) if GUARDADO.exists() else {}
+    guardado[chave] = {"quando": time.time(), "dados": dados}
+    GUARDADO.write_text(json.dumps(guardado, ensure_ascii=False), encoding="utf-8")
+    return dados
+
+
+def opcoes(p: dict, ida: date, volta: date) -> tuple:
+    d = serp("google_flights", p, ida, volta, arrival_id=p["destino"], type=1)
+    lista = [o for o in d.get("best_flights", []) + d.get("other_flights", []) if o.get("price")]
+    return d, sorted(lista, key=lambda o: o["price"])
+
+
+def explorar_serp(p: dict) -> dict:
+    volta = p["ida"] + timedelta(days=p["noites"])
+    d = serp("google_travel_explore", p, p["ida"], volta, arrival_area_id="/m/02j9z")
+    return {"destinos": [{
+        "cidade": x["name"], "pais": x.get("country"), "aeroporto": x["destination_airport"]["code"],
+        "preco": x["flight_price"], "cia": x.get("airline"), "paradas": x.get("number_of_stops"),
+        "duracao": x.get("flight_duration"), "ida": x.get("start_date") or p["ida"].isoformat(),
+        "volta": x.get("end_date") or volta.isoformat(), "estimado": False,
+    } for x in d.get("destinations", []) if x.get("flight_price") and x.get("destination_airport")]}
+
+
+def calendario_serp(p: dict) -> dict:
+    noites = (p["min"] + p["max"]) // 2
+    janela = (p["ate"] - p["de"]).days
+    idas = sorted({p["de"] + timedelta(days=janela * i // 2) for i in range(3)})  # 3 datas: poupa cota
+    datas = []
+    for ida in idas:
+        volta = ida + timedelta(days=noites)
+        if volta > date.today() + timedelta(days=330):
+            continue
+        _, lista = opcoes(p, ida, volta)
+        if lista:
+            datas.append({"ida": ida.isoformat(), "volta": volta.isoformat(), "noites": noites,
+                          "preco": lista[0]["price"], "estimado": False})
+    return {"datas": datas}
+
+
+def trecho_serp(o: dict) -> dict:
+    def perna(v: dict) -> dict:
+        cia, _, numero = v.get("flight_number", "").partition(" ")
+        extras = " ".join(v.get("extensions", [])).lower()
+        de, para = v["departure_airport"], v["arrival_airport"]
+        return {"cia": cia, "cia_nome": v.get("airline"), "numero": numero,
+                "de": de["id"], "para": para["id"], "de_nome": de["name"], "para_nome": para["name"],
+                "sai": de["time"].replace(" ", "T"), "chega": para["time"].replace(" ", "T"),
+                "duracao": v.get("duration"), "aviao": v.get("airplane"), "espaco": v.get("legroom"),
+                "tomada": "usb" in extras or "tomada" in extras, "tela": "vídeo" in extras,
+                "wifi": "wi-fi" in extras}
+
+    escalas = o.get("layovers", [])
+    return {"duracao": o["total_duration"], "paradas": len(escalas),
+            "voos": [perna(v) for v in o["flights"]],
+            "escalas": [{"cidade": e.get("name"), "duracao": e.get("duration"),
+                         "noite": e.get("overnight", False), "troca_aeroporto": False} for e in escalas]}
+
+
+def voos_serp(p: dict) -> dict:
+    d, lista = opcoes(p, p["ida"], p["volta"])
+    link = d.get("search_metadata", {}).get("google_flights_url", "https://www.google.com/travel/flights")
+    # ponytail: só o trecho de ida (preço já é ida e volta); a volta custaria 1 consulta por opção
+    return {"ofertas": [{"preco": o["price"], "estimado": False, "trechos": [trecho_serp(o)],
+                         "co2_kg": round(o.get("carbon_emissions", {}).get("this_flight", 0) / 1000),
+                         "link": link} for o in lista[:12]]}
+
+
+if CHAVE:
+    ROTAS = {"/api/calendario": calendario_serp, "/api/voos": voos_serp, "/api/explorar": explorar_serp}
 ESTATICOS = {"/": "explorar.html", "/explorar.html": "explorar.html", "/buscar.html": "buscar.html"}
 
 
@@ -266,6 +379,8 @@ class handler(BaseHTTPRequestHandler):
             self.json(200, dados, cache=VALIDADE if any(dados.values()) else 0)
         except Invalido as e:
             self.json(400, {"erro": str(e)})
+        except SemCota:
+            self.json(429, {"erro": "As buscas grátis deste mês na SerpApi acabaram."})
         except Exception as e:  # detalhe fica no log, não vai para o navegador
             print(f"{url.path}: {type(e).__name__}: {e}", file=sys.stderr)
             if bloqueado(e):

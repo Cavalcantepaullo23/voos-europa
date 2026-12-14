@@ -144,7 +144,7 @@ const salvar=()=>guardar('explorar',{origens:[...origens],paises:[...paises],mes
 
 // ---- datas ----
 const iso=d=>d.toLocaleDateString('sv');
-const HOJE=new Date(), MINIMO=new Date(+HOJE+14*864e5), LIMITE=new Date(+HOJE+355*864e5);
+const HOJE=new Date(), MINIMO=new Date(+HOJE+14*864e5), LIMITE=new Date(+HOJE+330*864e5);
 const MESES=[...Array(13)].map((_,i)=>new Date(HOJE.getFullYear(),HOJE.getMonth()+i,1))
  .filter(m=>new Date(m.getFullYear(),m.getMonth(),25)>=MINIMO&&+m+4*864e5+23*864e5<=+LIMITE)
  .map(m=>iso(m).slice(0,7));
@@ -154,7 +154,7 @@ const nomeMes=m=>new Date(m+'-15T12:00').toLocaleDateString('pt-BR',{month:'shor
 // datas de ida consultadas: mais meses, menos datas por mês
 // ponytail: amostra de datas, não o mês inteiro; o calendário do buscar.html cobre o resto
 function datasDeIda(){
- const ms=meses.size?[...meses].sort():MESES, total=Math.max(1,Math.floor(24/origens.size));
+ const ms=meses.size?[...meses].sort():MESES, total=Math.max(1,Math.floor(6/origens.size));
  const porMes=Math.max(1,Math.min(4,Math.floor(total/ms.length)));
  const dias={1:[12],2:[6,20],3:[5,14,23],4:[4,11,18,25]}[porMes];
  let l=ms.flatMap(m=>dias.map(d=>`${m}-${String(d).padStart(2,'0')}`))

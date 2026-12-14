@@ -198,7 +198,7 @@ form.onsubmit=async e=>{
  $('#s-destinos').hidden=lista.length<2;
  paraAviso(); paraVoos(); $('#s-destinos').after($('#s-grade'));
  const exata=direto; direto=null;
- if(exata){destino=lista[0];$('#s-voos').after($('#s-grade'));aviso('');abrir(exata)}
+ if(exata){destino=lista[0];aviso('');return abrir(exata)} // cartão já tem a data: não gasta consultas com calendário
  paraAviso=esperar('#aviso',exata?'Montando o calendário de preços,':`Consultando o Google Flights (${lista.length} destino${lista.length>1?'s':''}),`);
  desenharDestinos();
  const {lista:_,...base}=busca; let erro='';
@@ -259,7 +259,7 @@ async function abrir(x){
   foraDaqui(x,para,err.message);$('#voos').insertAdjacentHTML('beforeend',' <button type="button" id="denovo">Tentar de novo</button>');$('#denovo').onclick=()=>abrir(x);return}
  ofertas.forEach(o=>{Object.assign(o,{destino:para,ida:x.ida,volta:x.volta,pagantes:busca.adultos+busca.criancas});
   o.id=busca.adultos+'-'+busca.criancas+busca.classe+o.trechos.flatMap(t=>t.voos.map(v=>v.cia+v.numero+v.sai)).join();
-  o.tempo=o.trechos[0].duracao+o.trechos[1].duracao;o.paradas=Math.max(...o.trechos.map(t=>t.paradas));o.cias=[...new Set(o.trechos.flatMap(t=>t.voos.map(v=>v.cia_nome)))]});
+  o.tempo=o.trechos.reduce((s,t)=>s+t.duracao,0);o.paradas=Math.max(...o.trechos.map(t=>t.paradas));o.cias=[...new Set(o.trechos.flatMap(t=>t.voos.map(v=>v.cia_nome)))]});
  Object.assign(filtro,{paradas:9,cia:'',horas:0}); todas=false;
  desenharFiltros(); desenharVoos();
  if(!ofertas.length)foraDaqui(x,para);
@@ -285,10 +285,10 @@ function desenharFiltros(){
  filtro.horas=max;
  $('#filtros').innerHTML=
   '<div class="destaques">'+[['preco','Mais barato'],['tempo','Mais rápido'],['custo','Melhor equilíbrio']].map(([k,n])=>{const o=ordenar(ofertas,k)[0];
-   return `<button type="button" data-k="ordem" data-v="${k}" aria-pressed="${filtro.ordem===k}">${n}<b>${brl(o.preco)}</b>${hm(o.tempo)} somando ida e volta</button>`}).join('')+'</div>'+
+   return `<button type="button" data-k="ordem" data-v="${k}" aria-pressed="${filtro.ordem===k}">${n}<b>${brl(o.preco)}</b>${hm(o.tempo)} ${o.trechos.length>1?'somando ida e volta':'na ida'}</button>`}).join('')+'</div>'+
   grupoF('Escalas por trecho',botao('paradas',9,'Todas')+botao('paradas',0,'Direto')+botao('paradas',1,'Até 1'))+
   grupoF('Companhia',botao('cia','','Todas')+[...new Set(ofertas.flatMap(o=>o.cias))].map(c=>botao('cia',c,c)).join(''))+
-  (max>min?`<label>Tempo total (ida e volta) até <output id="o-horas">${max}h</output><input type="range" id="horas" min="${min}" max="${max}" value="${max}"></label>`:'');
+  (max>min?`<label>Tempo de voo até <output id="o-horas">${max}h</output><input type="range" id="horas" min="${min}" max="${max}" value="${max}"></label>`:'');
 }
 $('#filtros').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;
  const k=b.dataset.k;filtro[k]=k==='paradas'?+b.dataset.v:b.dataset.v;
@@ -321,7 +321,7 @@ function desenharVoos(){
  $('#n-voos').textContent=ofertas.length?`${l.length} de ${ofertas.length} opções`+(economia>0?`. Estas datas saem ${brl(economia)} abaixo do preço típico do período`:'')+(ofertas[0].estimado?'. Estimativa: o Google não devolveu tarifa infantil, então criança foi calculada como adulto e bebê ficou de fora.':''):'';
  const resto=todas?0:Math.max(0,l.length-6);
  $('#voos').innerHTML=l.slice(0,l.length-resto).map(o=>`<article class="voo painel" data-id="${esc(o.id)}">
-  <div>${o.trechos.map(trechoHTML).join('')}</div>
+  <div>${o.trechos.map(trechoHTML).join('')}${o.trechos.length<2?'<p class="nota">Preço de ida e volta. O horário da volta você escolhe no Google Flights.</p>':''}</div>
   <div class="preco"><span><strong>${brl(o.preco)}</strong><br><span class="cia">${o.pagantes>1?brl(o.preco/o.pagantes)+' por pessoa':'1 pessoa'}, ida e volta</span></span>
    <a class="ir" href="${link(o.link)}" target="_blank" rel="noopener">Ver e comprar</a>
    <span class="linha"><button type="button" data-a="salvar" aria-pressed="${guardados.has(o.id)}">${guardados.has(o.id)?'Salvo':'Salvar'}</button>
