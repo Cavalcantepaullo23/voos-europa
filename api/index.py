@@ -97,10 +97,10 @@ def pessoas(p: dict, so_adultos: bool = False) -> PassengerInfo:
     return PassengerInfo(adults=p["adultos"], children=p["criancas"], infants_on_lap=p["bebes"])
 
 
-def repetir(buscar) -> list:
+def repetir(buscar, vezes: int = 3) -> list:
     """O Google devolve vazio ou erro de forma intermitente."""
     erro = None
-    for tentativa in range(3):
+    for tentativa in range(vezes):
         try:
             res = buscar() or []
         except Exception as e:
@@ -126,7 +126,7 @@ def calendario(p: dict) -> dict:
                 trip_type=tipo, passenger_info=pessoas(p, so_adultos), flight_segments=segs,
                 seat_type=CLASSES[p["classe"]], duration=noites,
                 from_date=p["de"].isoformat(), to_date=p["ate"].isoformat())
-            return repetir(lambda: SearchDates().search(f, **BR))
+            return repetir(lambda: SearchDates().search(f, **BR), vezes=2)  # calendário vazio demora: 3 passa de 75s
 
         res, estimado = buscar(False), False
         if not res and (p["criancas"] or p["bebes"]):

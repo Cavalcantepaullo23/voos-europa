@@ -168,8 +168,8 @@ let busca=null, datas={}, destino='', sel=null, ofertas=[], rodada=0, pedido=0;
 const filtro={ordem:'preco',paradas:9,cia:'',horas:0};
 let comparados=[];
 
-async function api(rota,params){
- const r=await fetch(`/api/${rota}?`+new URLSearchParams(params),{signal:AbortSignal.timeout(75000)})
+async function api(rota,params,limite=75000){
+ const r=await fetch(`/api/${rota}?`+new URLSearchParams(params),{signal:AbortSignal.timeout(limite)})
   .catch(e=>{throw new Error(e.name==='TimeoutError'?'O Google Flights demorou demais. Tente de novo.':'Sem conexão com o servidor de busca.')});
  const j=await r.json().catch(()=>({erro:'O servidor de busca não está ligado.'}));
  if(!r.ok)throw new Error(j.erro||'Falha na busca');
@@ -178,7 +178,7 @@ async function api(rota,params){
 const aviso=t=>$('#aviso').textContent=t;
 // a consulta leva de 20 a 40 s: o contador mostra que não travou
 function esperar(el,texto){
- let s=0; const mostrar=()=>$(el).textContent=`${texto} ${s}s. Costuma levar até 40s.`;
+ let s=0; const mostrar=()=>$(el).textContent=`${texto} ${s}s. Pode levar até 1 minuto.`;
  mostrar(); const t=setInterval(()=>{s++;mostrar()},1000);
  return ()=>clearInterval(t);
 }
@@ -204,7 +204,7 @@ form.onsubmit=async e=>{
  const {lista:_,...base}=busca; let erro='';
  for(const d of lista){ // um por vez: o Google recusa rajadas
   let r=[];
-  try{r=(await api('calendario',{...base,destino:d})).datas}catch(x){erro=x.message}
+  try{r=(await api('calendario',{...base,destino:d},150000)).datas}catch(x){erro=x.message}
   if(vez!==rodada)return;
   datas[d]=r; desenharDestinos();
   if(exata&&d===destino){if(r.length){desenharGrade();marcar()}}
@@ -214,7 +214,7 @@ form.onsubmit=async e=>{
  if(!destino)return aviso(erro||'Nenhum preço para essas datas. Tente outra janela ou outra duração.');
  const melhor=lista.filter(d=>datas[d].length).sort((a,b)=>minimo(a)-minimo(b))[0];
  if(!exata&&melhor!==destino)escolherDestino(melhor);
- aviso(erro?(exata&&lista.length<2?'O calendário não carregou. ':'Alguns destinos não responderam. ')+erro:'');
+ aviso(erro?(exata&&lista.length<2?'O calendário não carregou. ':'Alguns destinos não responderam. ')+erro:exata&&!datas[destino]?.length?'O Google não tem calendário de preços para esta rota nessas datas.':'');
 };
 const minimo=d=>Math.min(...datas[d].map(x=>x.preco));
 
@@ -262,6 +262,13 @@ async function abrir(x){
   o.tempo=o.trechos[0].duracao+o.trechos[1].duracao;o.paradas=Math.max(...o.trechos.map(t=>t.paradas));o.cias=[...new Set(o.trechos.flatMap(t=>t.voos.map(v=>v.cia_nome)))]});
  Object.assign(filtro,{paradas:9,cia:'',horas:0}); todas=false;
  desenharFiltros(); desenharVoos();
+ if(!ofertas.length)foraDaqui(x,para);
+}
+// em algumas rotas o Google só lista os voos na própria página: leva a pessoa até lá, já preenchido
+function foraDaqui(x,para){
+ const url='https://www.google.com/travel/flights?'+new URLSearchParams({q:`Flights to ${para} from ${busca.origem} on ${x.ida} through ${x.volta}`,curr:'BRL',hl:'pt-BR'});
+ $('#n-voos').textContent='O Google não entrega os voos desta data para cá.'+(x.preco?` O preço visto na busca foi ${brl(x.preco)}.`:'')+(busca.criancas||busca.bebes?' Informe crianças e bebês lá.':'');
+ $('#voos').innerHTML=`<a class="ir" href="${link(url)}" target="_blank" rel="noopener">Ver esta data no Google Flights</a>`;
 }
 
 let todas=false;
@@ -311,7 +318,7 @@ function desenharVoos(){
  const todos=(datas[destino]||[]).map(x=>x.preco).sort((a,b)=>a-b), mediana=todos[Math.floor(todos.length/2)];
  const economia=sel?.preco&&mediana?mediana-sel.preco:0;
  const guardados=new Set(salvos().map(s=>s.id));
- $('#n-voos').textContent=ofertas.length?`${l.length} de ${ofertas.length} opções`+(economia>0?`. Estas datas saem ${brl(economia)} abaixo do preço típico do período`:'')+(ofertas[0].estimado?'. Estimativa: o Google não devolveu tarifa infantil, então criança foi calculada como adulto e bebê ficou de fora.':''):'Nenhum voo nesta data. Escolha outro quadrado.';
+ $('#n-voos').textContent=ofertas.length?`${l.length} de ${ofertas.length} opções`+(economia>0?`. Estas datas saem ${brl(economia)} abaixo do preço típico do período`:'')+(ofertas[0].estimado?'. Estimativa: o Google não devolveu tarifa infantil, então criança foi calculada como adulto e bebê ficou de fora.':''):'';
  const resto=todas?0:Math.max(0,l.length-6);
  $('#voos').innerHTML=l.slice(0,l.length-resto).map(o=>`<article class="voo painel" data-id="${esc(o.id)}">
   <div>${o.trechos.map(trechoHTML).join('')}</div>
@@ -356,7 +363,7 @@ for(const k of ['origem','de','ate','min','max','classe'])if(h.has(k))form[k].va
 if(h.has('lista'))form.destino.value=h.get('lista');
 for(const k in grupo)if(h.has(k))grupo[k]=Math.min(LIMITES[k][1],Math.max(LIMITES[k][0],+h.get(k)||0));
 document.documentElement.style.colorScheme=ler('tema','light');
-if(h.get('ida')&&h.get('volta'))direto={ida:h.get('ida'),volta:h.get('volta'),noites:Math.round((new Date(h.get('volta'))-new Date(h.get('ida')))/864e5)};
+if(h.get('ida')&&h.get('volta'))direto={ida:h.get('ida'),volta:h.get('volta'),noites:Math.round((new Date(h.get('volta'))-new Date(h.get('ida')))/864e5),preco:+h.get('preco')||0};
 desenharPessoas(); desenharSalvos(); form.requestSubmit();
 </script>
 </body>
